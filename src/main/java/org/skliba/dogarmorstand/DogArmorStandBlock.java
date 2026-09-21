@@ -109,6 +109,9 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
 
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (stack.isEmpty()) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        }
         if (stack.getItem() != Items.WOLF_ARMOR) {
             return InteractionResult.PASS;
         }
