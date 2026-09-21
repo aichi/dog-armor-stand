@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "dogarmorstand",
+  "version": "${version}",
+  "name": "Dog Armor Stand",
+  "description": "A compact stand for storing wolf armor.",
+  "authors": [
+    "skliba"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "org.skliba.dogarmorstand.DogArmorStandMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": ">=26.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

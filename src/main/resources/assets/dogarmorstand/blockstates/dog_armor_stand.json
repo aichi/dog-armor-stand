@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    { "when": { "front": "false", "facing": "north" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_base" } },
+    { "when": { "front": "false", "facing": "east" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_base", "y": 90 } },
+    { "when": { "front": "false", "facing": "south" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_base", "y": 180 } },
+    { "when": { "front": "false", "facing": "west" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_base", "y": 270 } },
+    { "when": { "front": "true", "facing": "north" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_front" } },
+    { "when": { "front": "true", "facing": "east" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_front", "y": 90 } },
+    { "when": { "front": "true", "facing": "south" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_front", "y": 180 } },
+    { "when": { "front": "true", "facing": "west" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_front", "y": 270 } },
+    { "when": { "front": "false", "has_armor": "true", "facing": "north" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_armor_base" } },
+    { "when": { "front": "false", "has_armor": "true", "facing": "east" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_armor_base", "y": 90 } },
+    { "when": { "front": "false", "has_armor": "true", "facing": "south" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_armor_base", "y": 180 } },
+    { "when": { "front": "false", "has_armor": "true", "facing": "west" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_armor_base", "y": 270 } },
+    { "when": { "front": "true", "has_armor": "true", "facing": "north" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_armor_front" } },
+    { "when": { "front": "true", "has_armor": "true", "facing": "east" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_armor_front", "y": 90 } },
+    { "when": { "front": "true", "has_armor": "true", "facing": "south" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_armor_front", "y": 180 } },
+    { "when": { "front": "true", "has_armor": "true", "facing": "west" }, "apply": { "model": "dogarmorstand:block/dog_armor_stand_armor_front", "y": 270 } }
+  ]
+}

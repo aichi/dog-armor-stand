@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "STI",
+    "CCC"
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "T": "minecraft:stick",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:cobblestone_slab"
+  },
+  "result": {
+    "id": "dogarmorstand:dog_armor_stand",
+    "count": 1
+  }
+}
