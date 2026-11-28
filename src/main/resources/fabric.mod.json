@@ -12,6 +12,9 @@
   "entrypoints": {
     "main": [
       "org.skliba.dogarmorstand.DogArmorStandMod"
+    ],
+    "client": [
+      "org.skliba.dogarmorstand.DogArmorStandClient"
     ]
   },
   "depends": {

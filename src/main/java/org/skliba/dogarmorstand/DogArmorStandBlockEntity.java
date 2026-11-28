@@ -1,8 +1,14 @@
 package org.skliba.dogarmorstand;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,6 +30,7 @@ public final class DogArmorStandBlockEntity extends BlockEntity {
         this.armor = armor.copyWithCount(1);
         setChanged();
         updateArmorState(true);
+        syncArmorData();
     }
 
     public ItemStack takeArmor() {
@@ -31,7 +38,20 @@ public final class DogArmorStandBlockEntity extends BlockEntity {
         armor = ItemStack.EMPTY;
         setChanged();
         updateArmorState(false);
+        syncArmorData();
         return taken;
+    }
+
+    public ItemStack getArmor() { return armor; }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
     }
 
     public void dropArmor(Level level, BlockPos pos) {
@@ -65,10 +85,11 @@ public final class DogArmorStandBlockEntity extends BlockEntity {
         }
 
         setPartArmorState(worldPosition, state, hasArmor);
-        BlockPos frontPos = worldPosition.relative(state.getValue(DogArmorStandBlock.FACING));
-        BlockState frontState = level.getBlockState(frontPos);
-        if (frontState.is(DogArmorStandMod.DOG_ARMOR_STAND)) {
-            setPartArmorState(frontPos, frontState, hasArmor);
+    }
+
+    private void syncArmorData() {
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
 

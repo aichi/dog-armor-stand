@@ -32,12 +32,17 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
     public static final BooleanProperty FRONT = BooleanProperty.create("front");
     public static final BooleanProperty HAS_ARMOR = BooleanProperty.create("has_armor");
 
-    private static final VoxelShape BASE_SHAPE = Shapes.or(
-            box(0.0, 0.0, 0.0, 16.0, 3.0, 16.0),
-            box(6.5, 3.0, 1.0, 9.5, 12.0, 16.0));
-    private static final VoxelShape FRONT_SHAPE = Shapes.or(
-            box(0.0, 0.0, 0.0, 16.0, 3.0, 16.0),
-            box(4.0, 3.0, 3.0, 12.0, 16.0, 16.0));
+    private static final VoxelShape SHAPE = Shapes.or(
+            box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0),
+            box(4.0, 2.0, 5.0, 6.0, 10.0, 7.0),
+            box(10.0, 2.0, 5.0, 12.0, 10.0, 7.0),
+            box(4.0, 2.0, 12.0, 6.0, 10.0, 14.0),
+            box(10.0, 2.0, 12.0, 12.0, 10.0, 14.0),
+            box(4.0, 8.0, 5.0, 12.0, 14.0, 14.0),
+            box(7.0, 12.0, 4.0, 9.0, 16.0, 7.0),
+            box(5.0, 11.0, 1.0, 11.0, 17.0, 5.0),
+            box(6.0, 12.0, 0.0, 10.0, 15.0, 1.0),
+            box(7.0, 8.0, 13.0, 9.0, 16.0, 15.0));
 
     public DogArmorStandBlock(Properties properties) {
         super(properties);
@@ -57,8 +62,7 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
         Direction facing = context.getHorizontalDirection();
         Level level = context.getLevel();
         BlockPos basePos = context.getClickedPos();
-        BlockPos frontPos = basePos.relative(facing);
-        if (!level.getBlockState(frontPos).canBeReplaced(context) || !canStandOn(level, basePos) || !canStandOn(level, frontPos)) {
+        if (!canStandOn(level, basePos)) {
             return null;
         }
 
@@ -69,24 +73,10 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
     }
 
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
-        if (!level.isClientSide()) {
-            level.setBlock(pos.relative(state.getValue(FACING)), state.setValue(FRONT, true), UPDATE_ALL);
-        }
-    }
-
-    @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.player.Player player) {
         if (!level.isClientSide()) {
-            BlockPos basePos = basePos(pos, state);
-            if (level.getBlockEntity(basePos) instanceof DogArmorStandBlockEntity standBlockEntity) {
-                standBlockEntity.dropArmor(level, basePos);
-            }
-
-            BlockPos otherPos = otherPartPos(pos, state);
-            BlockState otherState = level.getBlockState(otherPos);
-            if (otherState.is(this) && otherState.getValue(FRONT) != state.getValue(FRONT)) {
-                level.destroyBlock(otherPos, false);
+            if (level.getBlockEntity(pos) instanceof DogArmorStandBlockEntity standBlockEntity) {
+                standBlockEntity.dropArmor(level, pos);
             }
         }
         return super.playerWillDestroy(level, pos, state, player);
@@ -99,12 +89,19 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(FRONT) ? FRONT_SHAPE : BASE_SHAPE;
+        // Keep the selection outline clean; SHAPE has many separate cuboids
+        // for collision, and Minecraft outlines every edge of each cuboid.
+        return Shapes.block();
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
     }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(FRONT) ? null : new DogArmorStandBlockEntity(pos, state);
+        return new DogArmorStandBlockEntity(pos, state);
     }
 
     @Override
@@ -116,8 +113,7 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
             return InteractionResult.PASS;
         }
 
-        BlockPos basePos = basePos(pos, state);
-        if (!(level.getBlockEntity(basePos) instanceof DogArmorStandBlockEntity standBlockEntity) || standBlockEntity.hasArmor()) {
+        if (!(level.getBlockEntity(pos) instanceof DogArmorStandBlockEntity standBlockEntity) || standBlockEntity.hasArmor()) {
             return InteractionResult.PASS;
         }
 
@@ -133,8 +129,7 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        BlockPos basePos = basePos(pos, state);
-        if (!(level.getBlockEntity(basePos) instanceof DogArmorStandBlockEntity standBlockEntity) || !standBlockEntity.hasArmor()) {
+        if (!(level.getBlockEntity(pos) instanceof DogArmorStandBlockEntity standBlockEntity) || !standBlockEntity.hasArmor()) {
             return InteractionResult.PASS;
         }
 
@@ -161,15 +156,6 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
         builder.add(FACING, FRONT, HAS_ARMOR);
-    }
-
-    private static BlockPos otherPartPos(BlockPos pos, BlockState state) {
-        Direction facing = state.getValue(FACING);
-        return state.getValue(FRONT) ? pos.relative(facing.getOpposite()) : pos.relative(facing);
-    }
-
-    private static BlockPos basePos(BlockPos pos, BlockState state) {
-        return state.getValue(FRONT) ? pos.relative(state.getValue(FACING).getOpposite()) : pos;
     }
 
     private static boolean canStandOn(LevelReader level, BlockPos pos) {
