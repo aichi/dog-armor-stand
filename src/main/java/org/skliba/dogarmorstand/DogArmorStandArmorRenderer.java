@@ -62,7 +62,11 @@ public final class DogArmorStandArmorRenderer implements BlockEntityRenderer<Dog
 
         poseStack.pushPose();
         poseStack.translate(0.5, 0.0, 0.5);
-        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(state.facing.toYRot() + 180.0F));
+        float facingRotation = state.facing.toYRot();
+        if (state.facing.getAxis() == Direction.Axis.Z) {
+            facingRotation += 180.0F;
+        }
+        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(facingRotation));
         poseStack.translate(0.0F, 0.1875F, 0.0F);
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0F, -1.501F, 0.0F);
