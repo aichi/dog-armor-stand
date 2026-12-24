@@ -8,15 +8,7 @@
     "skliba"
   ],
   "license": "MIT",
-  "environment": "*",
-  "entrypoints": {
-    "main": [
-      "org.skliba.dogarmorstand.DogArmorStandMod"
-    ],
-    "client": [
-      "org.skliba.dogarmorstand.DogArmorStandClient"
-    ]
-  },
+  "environment": "client",
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": ">=26.1",
