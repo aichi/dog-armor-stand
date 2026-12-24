@@ -8,4 +8,4 @@ Build the plugin and resource pack from the repository root:
 ./gradlew :paper:build :paper:resourcePack
 ```
 
-Install `paper/build/libs/DogArmorStand-0.1.0.jar` in the server's `plugins` folder. Install and enable `paper/build/distributions/dogarmorstand-paper-resourcepack-0.1.0.zip` on each client. The plugin adds the crafting recipe and `/dogarmorstand give` command. Right-click a placed stand with wolf armor to store it; use an empty hand to retrieve it.
+Install `paper/build/libs/dogarmorstand-paper-0.1.1.jar` in the server's `plugins` folder. Install and enable `paper/build/distributions/dogarmorstand-paper-resourcepack-0.1.1.zip` on each client. The plugin adds the crafting recipe and `/dogarmorstand give` command. Right-click a placed stand with wolf armor to store it; use an empty hand to retrieve it.
