@@ -1,0 +1,40 @@
+plugins {
+    id 'java'
+}
+
+group = 'org.skliba'
+version = rootProject.mod_version
+
+base {
+    archivesName = 'dogarmorstand-paper'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:26.1.2.build.74-stable'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    filesMatching('plugin.yml') {
+        expand version: project.version
+    }
+}
+
+tasks.register('resourcePack', Zip) {
+    archiveFileName = "dogarmorstand-paper-resourcepack-${project.version}.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from('resourcepack')
+}
