@@ -1,7 +1,5 @@
 package org.skliba.dogarmorstand;
 
-import com.mojang.serialization.MapCodec;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
@@ -28,7 +26,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class DogArmorStandBlock extends HorizontalDirectionalBlock implements EntityBlock {
-    public static final MapCodec<DogArmorStandBlock> CODEC = simpleCodec(DogArmorStandBlock::new);
     public static final BooleanProperty FRONT = BooleanProperty.create("front");
     public static final BooleanProperty HAS_ARMOR = BooleanProperty.create("has_armor");
 
@@ -50,11 +47,6 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
                 .setValue(FACING, Direction.NORTH)
                 .setValue(FRONT, false)
                 .setValue(HAS_ARMOR, false));
-    }
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override

@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.layers.WolfArmorLayer;
 import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -44,7 +44,7 @@ public final class DogArmorStandArmorRenderer implements BlockEntityRenderer<Dog
         if (state.armor.isEmpty()) return;
 
         WolfRenderState wolfState = new WolfRenderState();
-        wolfState.entityType = EntityType.WOLF;
+        wolfState.entityType = EntityTypes.WOLF;
         wolfState.bodyArmorItem = state.armor;
         var renderer = entityRenderDispatcher.getRenderer(wolfState);
         if (!(renderer instanceof LivingEntityRenderer livingRenderer)) return;
@@ -66,7 +66,7 @@ public final class DogArmorStandArmorRenderer implements BlockEntityRenderer<Dog
         if (state.facing.getAxis() == Direction.Axis.Z) {
             facingRotation += 180.0F;
         }
-        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(facingRotation));
+        poseStack.mulPose(new org.joml.Matrix4f().rotateY((float) Math.toRadians(facingRotation)));
         poseStack.translate(0.0F, 0.1875F, 0.0F);
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0F, -1.501F, 0.0F);
