@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "dogarmorstand_resources",
+  "version": "${version}",
+  "name": "Dog Armor Stand – Paper client resources",
+  "environment": "client",
+  "license": "MIT",
+  "depends": { "minecraft": ["26.4", "26.4.1"], "java": ">=25" },
+  "breaks": { "dogarmorstand": "*" }
+}

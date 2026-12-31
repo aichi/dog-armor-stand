@@ -9,14 +9,25 @@ base {
     archivesName = 'dogarmorstand-paper'
 }
 
+sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
+
 repositories {
     mavenCentral()
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.4.1.build.+'
+    compileOnly 'io.papermc.paper:paper-api:26.4.build.71-alpha'
+    // The mock registry fixture is tied to 26.3. Compile the shipped plugin against 26.4 above.
+    testImplementation 'io.papermc.paper:paper-api:26.3.build.272-stable'
+    testImplementation('org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1') {
+        exclude group: 'io.papermc.paper', module: 'paper-api'
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+
+test { useJUnitPlatform() }
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
@@ -27,15 +38,40 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-processResources {
-    inputs.property 'version', project.version
-    filesMatching('plugin.yml') {
-        expand version: project.version
+def releaseVersion = project.version
+def githubRepo = providers.gradleProperty('release_repository').orElse('skryl999/dog-armor-stand')
+def resourcePack = tasks.register('resourcePack', Zip) {
+    archiveFileName = "dogarmorstand-paper-resourcepack-${releaseVersion}.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from('resourcepack') { include 'pack.mcmeta' }
+    from(rootProject.file('src/main/resources')) { include 'assets/**' }
+}
+
+// Keep the release URL and hash inside the JAR, separate from the persistent server config.
+def releaseMetadata = layout.buildDirectory.file('generated/pack/release-pack.properties')
+def generatePackMetadata = tasks.register('generatePackMetadata') {
+    def zip = resourcePack.flatMap { it.archiveFile }
+    inputs.file(zip)
+    inputs.property('repository', githubRepo)
+    inputs.property('version', releaseVersion)
+    outputs.file(releaseMetadata)
+    doLast {
+        def repo = githubRepo.get()
+        if (!(repo ==~ /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/)) throw new GradleException('Invalid release_repository')
+        def file = zip.get().asFile
+        def digest = java.security.MessageDigest.getInstance('SHA-1').digest(file.bytes).encodeHex()
+        def url = "https://github.com/${repo}/releases/download/v${releaseVersion}/${file.name}"
+        releaseMetadata.get().asFile.setText("url=${url}\nsha1=${digest}\n", 'UTF-8')
     }
 }
 
-tasks.register('resourcePack', Zip) {
-    archiveFileName = "dogarmorstand-paper-resourcepack-${project.version}.zip"
-    destinationDirectory = layout.buildDirectory.dir('distributions')
-    from('resourcepack')
+processResources {
+    from(generatePackMetadata)
+    from(rootProject.file('src/main/resources/data/dogarmorstand/recipe')) {
+        include 'dog_armor_stand.json'
+    }
+    inputs.property 'version', releaseVersion
+    filesMatching('plugin.yml') {
+        expand version: releaseVersion
+    }
 }

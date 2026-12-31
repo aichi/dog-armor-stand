@@ -1,0 +1,80 @@
+name: Build and release
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the release version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]] || {
+            echo "::error::Expected tag v$version, matching gradle.properties"
+            exit 1
+          }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build, test and verify the distribution on 26.4
+        run: ./gradlew --no-daemon --max-workers=3 clean build -Prelease_repository="$GITHUB_REPOSITORY"
+      - name: Test Fabric on 26.4.1
+        run: ./gradlew --no-daemon --max-workers=3 :test :validateAccessWidener -Pminecraft_version=26.4.1 -Pfabric_api_version=0.170.1+26.4.1
+      - name: Write checksums
+        working-directory: build/distribution
+        run: |
+          sha1sum -- *.zip > SHA1SUMS
+          sha256sum -- *.jar *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dog-armor-stand
+          path: build/distribution/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dog-armor-stand
+          path: dist
+      - name: Publish the tested files to GitHub Releases
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS
+          sha1sum --check SHA1SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Dog Armor Stand $GITHUB_REF_NAME" \
+            --notes 'Minecraft Java 26.4 / 26.4.1 · Java 25. Paper: install the Paper JAR only; it offers the matching ZIP on join. Fabric: choose the full mod with Fabric API, or client-resources only for Paper.' \
+            ./*.jar ./*.zip SHA1SUMS SHA256SUMS
+      - name: Verify anonymous download from the URL embedded in Paper
+        working-directory: dist
+        run: |
+          url=$(unzip -p dogarmorstand-paper-*.jar release-pack.properties | sed -n 's/^url=//p')
+          zip="dogarmorstand-paper-resourcepack-${GITHUB_REF_NAME#v}.zip"
+          test "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$zip"
+          curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --max-time 45 --output downloaded.zip "$url"
+          cmp "$zip" downloaded.zip

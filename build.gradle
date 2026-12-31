@@ -9,22 +9,93 @@ base {
     archivesName = project.archives_base_name
 }
 
-repositories {
+sourceSets.main.java.srcDir 'common/src/main/java'
+
+loom {
+    accessWidenerPath = file('src/main/resources/dogarmorstand.accesswidener')
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }
 
+test {
+    useJUnitPlatform()
+    workingDir = layout.buildDirectory.dir('test-runtime').get().asFile
+    doFirst { workingDir.mkdirs() }
+}
+
+def releaseVersion = project.version
 processResources {
-    inputs.property "version", project.version
+    inputs.property "version", releaseVersion
 
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": releaseVersion
     }
 }
+
+// Graphical resources are canonical here. No gameplay classes or data in the optional client JAR.
+tasks.register('clientResources', Jar) {
+    archiveClassifier = 'client-resources'
+    from('src/main/resources') { include 'assets/**' }
+    inputs.property 'version', releaseVersion
+    from('client-resources') { expand version: releaseVersion }
+}
+
+tasks.register('distribution', Sync) {
+    into layout.buildDirectory.dir('distribution')
+    from tasks.jar, tasks.clientResources, project(':paper').tasks.named('jar'), project(':paper').tasks.named('resourcePack')
+}
+
+tasks.register('verifyDistribution') {
+    dependsOn tasks.distribution
+    def dir = layout.buildDirectory.dir('distribution')
+    def repo = providers.gradleProperty('release_repository').orElse('skryl999/dog-armor-stand')
+    inputs.dir(dir)
+    inputs.property('repository', repo)
+    doLast {
+        def entries = { String fileName ->
+            new java.util.zip.ZipFile(new File(dir.get().asFile, fileName)).withCloseable { zip ->
+                zip.entries().findAll { !it.directory }.collectEntries { entry ->
+                    [(entry.name): zip.getInputStream(entry).bytes]
+                }
+            }
+        }
+        def mod = entries("dogarmorstand-${releaseVersion}.jar")
+        def client = entries("dogarmorstand-${releaseVersion}-client-resources.jar")
+        def plugin = entries("dogarmorstand-paper-${releaseVersion}.jar")
+        def packName = "dogarmorstand-paper-resourcepack-${releaseVersion}.zip"
+        def pack = entries(packName)
+        def metadata = new Properties()
+        metadata.load(new ByteArrayInputStream(plugin['release-pack.properties']))
+        assert metadata.url == "https://github.com/${repo.get()}/releases/download/v${releaseVersion}/${packName}"
+        def zip = new File(dir.get().asFile, packName)
+        assert metadata.sha1 == java.security.MessageDigest.getInstance('SHA-1').digest(zip.bytes).encodeHex().toString()
+        def assets = { archive -> archive.keySet().findAll { it.startsWith('assets/') }.toSet() }
+        assert assets(mod) == assets(client) && assets(mod) == assets(pack)
+        assets(mod).each { path ->
+            assert Arrays.equals(mod[path], pack[path]) && Arrays.equals(mod[path], client[path]): path
+        }
+        def json = { bytes -> new groovy.json.JsonSlurper().parse(bytes, 'UTF-8') }
+        assert json(pack['pack.mcmeta']).pack.min_format == [104, 0]
+        assert json(mod['fabric.mod.json']).entrypoints.keySet().containsAll(['main', 'client'])
+        assert !client.keySet().any { it.endsWith('.class') || it.startsWith('data/') }
+        assert plugin['plugin.yml'] && plugin['org/skliba/dogarmorstand/paper/DogArmorStandPlugin.class']
+        assert Arrays.equals(mod['data/dogarmorstand/recipe/dog_armor_stand.json'], plugin['dog_armor_stand.json'])
+        def model = json(pack['assets/dogarmorstand/items/dog_armor_stand.json']).model.model
+        while (model.startsWith('dogarmorstand:')) {
+            model = json(pack["assets/dogarmorstand/models/${model.split(':')[1]}.json".toString()]).parent
+        }
+        assert model == 'minecraft:block/block'
+        assert json(pack['assets/dogarmorstand/lang/cs_cz.json'])['block.dogarmorstand.dog_armor_stand']
+        logger.lifecycle("Verified ${assets(mod).size()} identical assets across all client distributions")
+    }
+}
+
+check.dependsOn 'verifyDistribution', ':paper:check'
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 25

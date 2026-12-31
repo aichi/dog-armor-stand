@@ -9,15 +9,7 @@
           "name": "dogarmorstand:dog_armor_stand"
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "dogarmorstand:dog_armor_stand",
-          "properties": {
-            "front": "false"
-          }
-        }
-      ]
+      "condition": { "type": "minecraft:survives_explosion" }
     }
   ]
 }
