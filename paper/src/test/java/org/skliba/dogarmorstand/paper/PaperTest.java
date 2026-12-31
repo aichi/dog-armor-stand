@@ -25,6 +25,40 @@ import org.mockbukkit.mockbukkit.world.WorldMock;
 
 class PaperTest {
     @Test
+    void packDefaultsFollowTheJarAndAllowCustomHostingOrOptOut() {
+        MockBukkit.mock();
+        try {
+            var plugin = MockBukkit.load(DogArmorStandPlugin.class);
+            var config = plugin.getConfig();
+            var request = plugin.configuredPack();
+            assertFalse(request.required());
+            assertFalse(request.replace());
+            assertEquals(1, request.packs().size());
+            var pack = request.packs().getFirst();
+            String version = plugin.getPluginMeta().getVersion();
+            assertEquals("github.com", pack.uri().getHost());
+            assertTrue(pack.uri().getPath().endsWith("/releases/download/v" + version
+                    + "/dogarmorstand-paper-resourcepack-" + version + ".zip"));
+            assertTrue(pack.hash().matches("[0-9a-f]{40}"));
+
+            config.set("resource-pack-enabled", null); // Existing 0.2.0 config, empty URL.
+            config.set("resource-pack-url", "");
+            assertEquals(pack, plugin.configuredPack().packs().getFirst());
+            config.set("resource-pack-url", "https://example.org/custom.zip");
+            config.set("resource-pack-sha1", "a".repeat(40));
+            config.set("resource-pack-required", true);
+            assertTrue(plugin.configuredPack().required());
+            var custom = plugin.configuredPack().packs().getFirst();
+            assertEquals("https://example.org/custom.zip", custom.uri().toString());
+            assertEquals("a".repeat(40), custom.hash());
+            config.set("resource-pack-enabled", false);
+            assertNull(plugin.configuredPack());
+        } finally {
+            MockBukkit.unmock();
+        }
+    }
+
+    @Test
     void cancelledPlaceLeavesNoPartsOrConsumedItem() {
         var server = MockBukkit.mock();
         try {

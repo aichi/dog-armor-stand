@@ -1,18 +1,18 @@
-# Dog Armor Stand 0.2.0
+# Dog Armor Stand
 
 Stojan na vlčí brnění pro Minecraft Java Edition 26.4 a 26.4.1. Konstrukce ze smrkových prken a kamenná základna používají stejný model na Fabricu i na Paperu. Nasazené brnění vykresluje Minecraft včetně barvy a prasklin.
 
 ## Instalace
 
-Sestavené soubory najdeš v `build/distribution/`.
+Hotové soubory jsou ke stažení v [GitHub Releases](https://github.com/skryl999/dog-armor-stand/releases). Lokální sestavení je uloží do `build/distribution/`. Níže jsou názvy pro verzi 0.2.1.
 
 | Kde hraješ | Co nainstalovat |
 | --- | --- |
-| Singleplayer s Fabricem | `dogarmorstand-0.2.0.jar` do `mods/` spolu s Fabric API pro danou verzi hry. Použij Java 25 a Fabric Loader 0.20.1 nebo novější. |
+| Singleplayer s Fabricem | `dogarmorstand-0.2.1.jar` do `mods/` spolu s Fabric API pro danou verzi hry. Použij Java 25 a Fabric Loader 0.20.1 nebo novější. |
 | Fabric server | Plný mod a Fabric API na server i na klienty. |
-| Paper | `dogarmorstand-paper-0.2.0.jar` do `plugins/`. Pro distribuci modelu použij `dogarmorstand-paper-resourcepack-0.2.0.zip`. Podrobnosti v [návodu pro Paper](paper/README.md). |
+| Paper | `dogarmorstand-paper-0.2.1.jar` z vydání do `plugins/`. Server při připojení nabídne odpovídající ZIP z GitHubu. Podrobnosti v [návodu pro Paper](paper/README.md). |
 | Běžný hráč na Paperu | Stačí přijmout serverový balíček nebo nahrát ZIP do `resourcepacks/` a aktivovat ho. |
-| Hráč na Paperu s Fabric Loaderem | Volitelný `dogarmorstand-0.2.0-client-resources.jar` do `mods/` poskytuje stejnou grafiku bez vlastních registrů. Nevyžaduje Fabric API. |
+| Hráč na Paperu s Fabric Loaderem | Volitelný `dogarmorstand-0.2.1-client-resources.jar` do `mods/` poskytuje stejnou grafiku bez vlastních registrů. Nevyžaduje Fabric API. |
 
 **Zvol jen jeden Fabric JAR.** Plný mod obnovuje původní vlastní blok, předmět a blokovou entitu. Pro profil určený výhradně pro Paper stačí klientská varianta. Server může i při lokálně dostupném modelu vyžadovat svůj balíček. Další verze Minecraftu vyžadují novou kontrolu rendereru, formátu prostředků a API.
 
@@ -45,3 +45,11 @@ Polož stojan na pevný povrch. Klikni pravým tlačítkem s vlčím brněním p
 Na Windows použij `gradlew.bat`. Hlavní sestavení cílí na nejnižší podporovanou verzi 26.4. Úloha `distribution` vytvoří čtyři soubory bez testů. `check` spustí také `verifyDistribution`, která srovná obsah prostředků, oba recepty a vazby modelu. Testy Fabricu používají registry a kodeky Minecraftu. Paper testy běží na MockBukkit 4.134.1 s odpovídajícími testovacími registry 26.3; tato závislost se do pluginu nebalí.
 
 Před vydáním zkontroluj ve hře orientaci modelu ve všech čtyřech směrech, obarvené a poškozené brnění, chování dvou hráčů, ochrany pozemků, opětovné připojení i návrat do chunku po restartu.
+
+## GitHub Actions a vydání
+
+Workflow `Build and release` testuje každý pull request, push do `master` a tag `v*`. Lze jej spustit i ručně. Výsledky sestavení jsou v artefaktu `dog-armor-stand`. Úloha `release` běží pouze po úspěšných testech při pushi tagu, který přesně odpovídá `mod_version` v `gradle.properties`.
+
+Po sloučení změn správce označí otestovaný commit na `master` například `git tag v0.2.1` a odešle `git push origin v0.2.1`. Workflow publikované soubory ze stejného sestavení vystaví v GitHub Releases a ověří anonymní stažení ZIPu. Při změně modelu nebo balíčku vydej novou verzi, aby starší pluginy dál dostaly svůj původní ZIP.
+
+Adresu a SHA-1 generuje Gradle uvnitř Paper JAR podle skutečného archivu. Výchozí repozitář lokálního sestavení je `skryl999/dog-armor-stand`; pro vlastní fork použij `-Prelease_repository=uzivatel/repozitar`. CI používá repozitář právě probíhajícího workflow. **Dokud příslušná verze není zveřejněná, pro testy nastav vlastní URL nebo aktivuj ZIP ručně a vypni distribuci pluginem.**

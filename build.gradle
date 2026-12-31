@@ -53,7 +53,9 @@ tasks.register('distribution', Sync) {
 tasks.register('verifyDistribution') {
     dependsOn tasks.distribution
     def dir = layout.buildDirectory.dir('distribution')
+    def repo = providers.gradleProperty('release_repository').orElse('skryl999/dog-armor-stand')
     inputs.dir(dir)
+    inputs.property('repository', repo)
     doLast {
         def entries = { String fileName ->
             new java.util.zip.ZipFile(new File(dir.get().asFile, fileName)).withCloseable { zip ->
@@ -65,7 +67,13 @@ tasks.register('verifyDistribution') {
         def mod = entries("dogarmorstand-${releaseVersion}.jar")
         def client = entries("dogarmorstand-${releaseVersion}-client-resources.jar")
         def plugin = entries("dogarmorstand-paper-${releaseVersion}.jar")
-        def pack = entries("dogarmorstand-paper-resourcepack-${releaseVersion}.zip")
+        def packName = "dogarmorstand-paper-resourcepack-${releaseVersion}.zip"
+        def pack = entries(packName)
+        def metadata = new Properties()
+        metadata.load(new ByteArrayInputStream(plugin['release-pack.properties']))
+        assert metadata.url == "https://github.com/${repo.get()}/releases/download/v${releaseVersion}/${packName}"
+        def zip = new File(dir.get().asFile, packName)
+        assert metadata.sha1 == java.security.MessageDigest.getInstance('SHA-1').digest(zip.bytes).encodeHex().toString()
         def assets = { archive -> archive.keySet().findAll { it.startsWith('assets/') }.toSet() }
         assert assets(mod) == assets(client) && assets(mod) == assets(pack)
         assets(mod).each { path ->

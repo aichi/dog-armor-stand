@@ -8,6 +8,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Properties;
 import java.util.UUID;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
@@ -128,17 +129,32 @@ public class DogArmorStandPlugin extends JavaPlugin implements Listener {
         if (pack != null) event.getPlayer().sendResourcePacks(pack);
     }
 
-    private ResourcePackRequest configuredPack() {
+    ResourcePackRequest configuredPack() {
+        if (!getConfig().getBoolean("resource-pack-enabled", true)) return null;
         String url = getConfig().getString("resource-pack-url", "").trim();
-        if (url.isEmpty()) return null;
-        URI uri = URI.create(url);
         String hash = getConfig().getString("resource-pack-sha1", "").trim().toLowerCase(Locale.ROOT);
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || !hash.matches("([0-9a-f]{40})?")) {
-            throw new IllegalArgumentException("Check resource-pack-url (HTTPS) and resource-pack-sha1 in config.yml");
+        try {
+            if (url.isEmpty()) {
+                var metadata = new Properties();
+                try (var stream = getResource("release-pack.properties")) {
+                    if (stream == null) throw new IOException("Missing release-pack.properties");
+                    metadata.load(stream);
+                }
+                url = metadata.getProperty("url", "");
+                hash = metadata.getProperty("sha1", "");
+                if (hash.isEmpty()) throw new IOException("Missing release pack SHA-1");
+            }
+            URI uri = URI.create(url);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || !hash.matches("([0-9a-f]{40})?")) {
+                throw new IllegalArgumentException();
+            }
+            UUID id = UUID.nameUUIDFromBytes(Stand.ID.getBytes(StandardCharsets.UTF_8));
+            return ResourcePackRequest.resourcePackRequest().replace(false)
+                    .packs(ResourcePackInfo.resourcePackInfo(id, uri, hash))
+                    .required(getConfig().getBoolean("resource-pack-required")).build();
+        } catch (IOException | IllegalArgumentException ex) {
+            getLogger().warning("Pack delivery disabled: check release-pack.properties or custom HTTPS URL and SHA-1 in config.yml");
+            return null;
         }
-        UUID id = UUID.nameUUIDFromBytes(Stand.ID.getBytes(StandardCharsets.UTF_8));
-        return ResourcePackRequest.resourcePackRequest().replace(false)
-                .packs(ResourcePackInfo.resourcePackInfo(id, uri, hash))
-                .required(getConfig().getBoolean("resource-pack-required")).build();
     }
 }

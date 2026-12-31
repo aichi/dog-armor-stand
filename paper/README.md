@@ -3,19 +3,24 @@
 ## Instalace a upgrade
 
 1. Zastav server a zazálohuj svět i konfiguraci. U verze 0.1.x zachovej zálohu až do ověření převodu starších stojánků.
-2. Ponech v `plugins/` pouze aktuální `dogarmorstand-paper-0.2.0.jar`. Vyžaduje Paper 26.4 nebo 26.4.1 a Java 25. Není potřeba další serverový plugin.
-3. Aktualizuj také balíček prostředků. ZIP `dogarmorstand-paper-resourcepack-0.2.0.zip` můžeš nabídnout přes `server.properties`, přes plugin nebo ho dát hráčům k lokální instalaci. Zvol jen jeden způsob automatické distribuce.
+2. Ponech v `plugins/` pouze aktuální Paper JAR z [GitHub Releases](https://github.com/skryl999/dog-armor-stand/releases), například `dogarmorstand-paper-0.2.1.jar`. Vyžaduje Paper 26.4 nebo 26.4.1 a Java 25.
+3. Ve výchozím nastavení plugin nabízí odpovídající ZIP z GitHubu. Pokud už balíček nabízíš přes `server.properties`, nastav v pluginu `resource-pack-enabled: false`, aby hráč nedostával dvě nabídky.
 4. Po spuštění zkontroluj log `Registered recipe dogarmorstand:dog_armor_stand`. Odemčení receptu nevyžaduje oprávnění správce. Při neúspěchu plugin zapíše varování. Výsledek se zobrazuje v knize u pracovního stolu, ve stávající kategorii `MISC`.
 
-## Volitelná distribuce ZIPu přes plugin
+## Automatická distribuce ZIPu
 
-Do `plugins/DogArmorStand/config.yml` vyplň přímou veřejnou HTTPS adresu souboru. Prázdná adresa distribuci pluginem vypne. Je to výchozí stav. `resource-pack-sha1` je nepovinný kontrolní součet vypočítaný např. pomocí `sha1sum soubor.zip`. Při změně obsahu aktualizuj také jeho hodnotu. `resource-pack-required` zapni jen pokud má odmítnutí balíčku bránit připojení.
+Po připojení stáhne balíček klient přímo z veřejné HTTPS adresy GitHub Releases. Minecraft může podle nastavení hráče vyžádat souhlas. `resource-pack-required` zapni jen pokud má odmítnutí balíčku bránit připojení. Výchozí hodnoty v `plugins/DogArmorStand/config.yml`:
 
 ```yaml
+resource-pack-enabled: true
 resource-pack-url: ""
 resource-pack-sha1: ""
 resource-pack-required: false
 ```
+
+**Změna oproti 0.2.0:** prázdná URL včetně původní konfigurace nyní znamená automatickou nabídku z GitHubu. K vypnutí přidej `resource-pack-enabled: false`. Plugin má v JAR přesnou adresu vydání a SHA-1 balíčku, takže další aktualizace nevyžaduje přepis konfigurace. ZIP musí být zveřejněný u příslušného tagu. Například pro 0.2.1: `https://github.com/skryl999/dog-armor-stand/releases/download/v0.2.1/dogarmorstand-paper-resourcepack-0.2.1.zip`.
+
+K vlastnímu hostování vyplň `resource-pack-url` přímou veřejnou HTTPS adresou a volitelně `resource-pack-sha1` kontrolním součtem vlastního ZIPu (`sha1sum soubor.zip`). Dosavadní vlastní URL má přednost před GitHubem. Při návratu na automatickou distribuci ponech URL prázdnou.
 
 Bez načteného modelu může klient místo konstrukce ukazovat chybějící texturu. Pokud klient používá volitelný Fabric JAR `client-resources`, potřebné modely už obsahuje. Automatická nabídka se řídí konfigurací serveru a je pro všechny stejná.
 
