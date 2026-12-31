@@ -48,8 +48,14 @@ Před vydáním zkontroluj ve hře orientaci modelu ve všech čtyřech směrech
 
 ## GitHub Actions a vydání
 
-Workflow `Build and release` testuje každý pull request, push do `master` a tag `v*`. Lze jej spustit i ručně. Výsledky sestavení jsou v artefaktu `dog-armor-stand`. Úloha `release` běží pouze po úspěšných testech při pushi tagu, který přesně odpovídá `mod_version` v `gradle.properties`.
+Workflow `Build and release` testuje každý pull request, push do `master` a tag `v*`. Výsledky sestavení jsou v artefaktu `dog-armor-stand`. Úloha `release` běží po úspěšných testech při pushi tagu nebo při ručním vydání z `master`. Tag musí přesně odpovídat `mod_version` v `gradle.properties` daného tagu.
 
 Po sloučení změn správce označí otestovaný commit na `master` například `git tag v0.2.1` a odešle `git push origin v0.2.1`. Workflow publikované soubory ze stejného sestavení vystaví v GitHub Releases a ověří anonymní stažení ZIPu. Při změně modelu nebo balíčku vydej novou verzi, aby starší pluginy dál dostaly svůj původní ZIP.
+
+### Jak doplnit soubory do existujícího vydání
+
+Pokud vydání vzniklo ručně v rozhraní GitHubu nebo předchozí publikování selhalo, správce otevře [Actions → Build and release](https://github.com/skryl999/dog-armor-stand/actions/workflows/build.yml), zvolí **Run workflow**, jako větev ponechá **master**, do pole `release_tag` zadá například `v0.2.1` a potvrdí **Run workflow**. Prázdné pole spustí pouze sestavení a testy.
+
+Ruční běh načte opravené workflow z `master` a sestaví zdrojový kód z vybraného tagu. Starý tag zachovej. Tlačítko **Re-run failed jobs** v původním běhu by znovu použilo tehdejší workflow. Pokud už vydání existuje, doplní se pouze chybějící soubory. Stávající soubory se stejným názvem se porovnají po bajtech; při rozdílu se publikování zastaví bez přepsání. Název a popis vydání zůstanou zachovány.
 
 Adresu a SHA-1 generuje Gradle uvnitř Paper JAR podle skutečného archivu. Výchozí repozitář lokálního sestavení je `skryl999/dog-armor-stand`; pro vlastní fork použij `-Prelease_repository=uzivatel/repozitar`. CI používá repozitář právě probíhajícího workflow. **Dokud příslušná verze není zveřejněná, pro testy nastav vlastní URL nebo aktivuj ZIP ručně a vypni distribuci pluginem.**
