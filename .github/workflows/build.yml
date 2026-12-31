@@ -6,23 +6,40 @@ on:
     branches: [master]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing tag to publish or repair (e.g. v0.2.1). Leave empty for build only.'
+        type: string
+        required: false
 
 permissions:
   contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Validate the requested release tag
+        if: env.RELEASE_TAG != ''
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo '::error::Use a tag such as v0.2.1'
+            exit 1
+          }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # A manual recovery uses this workflow from master but builds the original tagged sources.
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
           persist-credentials: false
       - name: Check the release version
-        if: github.ref_type == 'tag'
+        if: env.RELEASE_TAG != ''
         run: |
           version=$(sed -n 's/^mod_version=//p' gradle.properties)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]] || {
+          [[ "$RELEASE_TAG" == "v$version" ]] || {
             echo "::error::Expected tag v$version, matching gradle.properties"
             exit 1
           }
@@ -48,7 +65,10 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.release_tag != '')
+    concurrency: publish-${{ inputs.release_tag || github.ref_name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -65,16 +85,41 @@ jobs:
         run: |
           sha256sum --check SHA256SUMS
           sha1sum --check SHA1SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Dog Armor Stand $GITHUB_REF_NAME" \
-            --notes 'Minecraft Java 26.4 / 26.4.1 · Java 25. Paper: install the Paper JAR only; it offers the matching ZIP on join. Fabric: choose the full mod with Fabric API, or client-resources only for Paper.' \
-            ./*.jar ./*.zip SHA1SUMS SHA256SUMS
+          files=(*.jar *.zip SHA1SUMS SHA256SUMS)
+          if release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft); then
+            if [[ $(jq -r '.isDraft' <<< "$release") == true ]]; then
+              echo '::error::This is a draft. Publish it before running recovery.'
+              exit 1
+            fi
+            # Preserve the maintainer's title, notes and files. Check all conflicts before uploading.
+            missing=()
+            existing=$(mktemp -d)
+            for file in "${files[@]}"; do
+              if jq -e --arg name "$file" 'any(.assets[]; .name == $name)' <<< "$release" >/dev/null; then
+                gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$existing"
+                cmp -- "$file" "$existing/$file" || {
+                  echo "::error::Existing $file differs from this build. Refusing to overwrite it."
+                  exit 1
+                }
+              else
+                missing+=("$file")
+              fi
+            done
+            if (( ${#missing[@]} )); then
+              gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "${missing[@]}"
+            fi
+          else
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "Dog Armor Stand $RELEASE_TAG" \
+              --notes 'Minecraft Java 26.4 / 26.4.1 · Java 25. Paper: install the Paper JAR only; it offers the matching ZIP on join. Fabric: choose the full mod with Fabric API, or client-resources only for Paper.' \
+              "${files[@]}"
+          fi
       - name: Verify anonymous download from the URL embedded in Paper
         working-directory: dist
         run: |
           url=$(unzip -p dogarmorstand-paper-*.jar release-pack.properties | sed -n 's/^url=//p')
-          zip="dogarmorstand-paper-resourcepack-${GITHUB_REF_NAME#v}.zip"
-          test "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$zip"
+          zip="dogarmorstand-paper-resourcepack-${RELEASE_TAG#v}.zip"
+          test "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/$zip"
           curl --proto '=https' --proto-redir '=https' --fail --location --silent --show-error \
             --retry 5 --retry-all-errors --max-time 45 --output downloaded.zip "$url"
           cmp "$zip" downloaded.zip
