@@ -12,6 +12,9 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -29,7 +32,7 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
     public static final BooleanProperty FRONT = BooleanProperty.create("front");
     public static final BooleanProperty HAS_ARMOR = BooleanProperty.create("has_armor");
 
-    private static final VoxelShape SHAPE = Shapes.or(
+    private static final java.util.Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
             box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0),
             box(5.5, 3.0, 3.0, 7.5, 11.0, 5.0),
             box(8.5, 3.0, 3.0, 10.5, 11.0, 5.0),
@@ -39,7 +42,7 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
             box(7.0, 12.0, 4.0, 9.0, 16.0, 7.0),
             box(5.0, 11.0, 1.0, 11.0, 17.0, 5.0),
             box(6.0, 12.0, 0.0, 10.0, 15.0, 1.0),
-            box(7.0, 8.0, 13.0, 9.0, 16.0, 15.0));
+            box(7.0, 8.0, 13.0, 9.0, 16.0, 15.0)));
 
     public DogArmorStandBlock(Properties properties) {
         super(properties);
@@ -65,13 +68,11 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
     }
 
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.player.Player player) {
-        if (!level.isClientSide()) {
-            if (level.getBlockEntity(pos) instanceof DogArmorStandBlockEntity standBlockEntity) {
-                standBlockEntity.dropArmor(level, pos);
-            }
-        }
-        return super.playerWillDestroy(level, pos, state, player);
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+                                     BlockPos pos, Direction direction, BlockPos neighborPos,
+                                     BlockState neighbor, RandomSource random) {
+        if (direction == Direction.DOWN && !canStandOn(level, pos)) return Blocks.AIR.defaultBlockState();
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
     }
 
     @Override
@@ -88,7 +89,7 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return SHAPES.get(state.getValue(FACING));
     }
 
     @Override
@@ -101,16 +102,13 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
         if (stack.isEmpty()) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (stack.getItem() != Items.WOLF_ARMOR) {
-            return InteractionResult.PASS;
-        }
-
-        if (!(level.getBlockEntity(pos) instanceof DogArmorStandBlockEntity standBlockEntity) || standBlockEntity.hasArmor()) {
+        if (!(level.getBlockEntity(pos) instanceof DogArmorStandBlockEntity standBlockEntity)
+                || Stand.action(standBlockEntity.hasArmor(), stack.getItem() == Items.WOLF_ARMOR, false) != Stand.Action.INSERT) {
             return InteractionResult.PASS;
         }
 
         if (!level.isClientSide()) {
-            standBlockEntity.setArmor(stack.copyWithCount(1));
+            standBlockEntity.setArmor(stack);
             if (!player.isCreative()) {
                 stack.shrink(1);
             }
@@ -121,7 +119,8 @@ public final class DogArmorStandBlock extends HorizontalDirectionalBlock impleme
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!(level.getBlockEntity(pos) instanceof DogArmorStandBlockEntity standBlockEntity) || !standBlockEntity.hasArmor()) {
+        if (!(level.getBlockEntity(pos) instanceof DogArmorStandBlockEntity standBlockEntity)
+                || Stand.action(standBlockEntity.hasArmor(), false, player.getMainHandItem().isEmpty()) != Stand.Action.TAKE) {
             return InteractionResult.PASS;
         }
 

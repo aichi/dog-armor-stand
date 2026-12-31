@@ -1,4 +1,0 @@
-/give Player355 minecraft:glow_item_frame 1
-/give @a item_frame[entity_data={id:item_frame,Invisible:1b}]
-/give Player355 minecraft:barrier 2
-/time pause

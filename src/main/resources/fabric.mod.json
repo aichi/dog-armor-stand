@@ -8,10 +8,16 @@
     "skliba"
   ],
   "license": "MIT",
-  "environment": "client",
+  "environment": "*",
+  "accessWidener": "dogarmorstand.accesswidener",
+  "entrypoints": {
+    "main": ["org.skliba.dogarmorstand.DogArmorStandMod"],
+    "client": ["org.skliba.dogarmorstand.DogArmorStandClient"]
+  },
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": ">=26.4.1",
+    "fabric-api": ">=0.169.4",
+    "minecraft": ["26.4", "26.4.1"],
     "java": ">=25"
   }
 }

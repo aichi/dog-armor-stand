@@ -8,8 +8,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.DyedItemColor;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -54,9 +52,14 @@ public final class DogArmorStandBlockEntity extends BlockEntity {
         return saveWithoutMetadata(registries);
     }
 
-    public void dropArmor(Level level, BlockPos pos) {
-        if (hasArmor()) {
-            Containers.dropItemStack(level, pos.getX() + 0.5D, pos.getY() + 0.25D, pos.getZ() + 0.5D, takeArmor());
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null && !level.isClientSide() && hasArmor()) {
+            // Called for block removal, including loss of support, not for chunk unload.
+            ItemStack old = armor;
+            armor = ItemStack.EMPTY;
+            Containers.dropItemStack(level, pos.getX() + 0.5D, pos.getY() + 0.25D, pos.getZ() + 0.5D, old);
         }
     }
 

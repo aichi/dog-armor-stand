@@ -1,7 +1,7 @@
 name: DogArmorStand
 version: '${version}'
 main: org.skliba.dogarmorstand.paper.DogArmorStandPlugin
-api-version: '26.4.1'
+api-version: '26.4'
 description: A wolf armor stand for Paper servers.
 authors: [skliba]
 commands:
@@ -10,5 +10,8 @@ commands:
     usage: /dogarmorstand give
     permission: dogarmorstand.give
 permissions:
+  dogarmorstand.use:
+    description: Place, interact with and break dog armor stands.
+    default: true
   dogarmorstand.give:
     default: op

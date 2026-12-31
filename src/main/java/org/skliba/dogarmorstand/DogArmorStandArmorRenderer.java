@@ -9,10 +9,8 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.WolfArmorLayer;
 import net.minecraft.client.renderer.entity.state.WolfRenderState;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
@@ -20,6 +18,8 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 
 public final class DogArmorStandArmorRenderer implements BlockEntityRenderer<DogArmorStandBlockEntity, DogArmorStandArmorRenderer.RenderState> {
     private final EntityRenderDispatcher entityRenderDispatcher;
+    private LivingEntityRenderer<?, ?, ?> lastRenderer;
+    private WolfArmorLayer armorLayer;
 
     public DogArmorStandArmorRenderer(BlockEntityRendererProvider.Context context) {
         this.entityRenderDispatcher = context.entityRenderer();
@@ -39,7 +39,6 @@ public final class DogArmorStandArmorRenderer implements BlockEntityRenderer<Dog
     }
 
     @Override
-    @SuppressWarnings({"rawtypes", "unchecked"})
     public void submit(RenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
         if (state.armor.isEmpty()) return;
 
@@ -47,16 +46,12 @@ public final class DogArmorStandArmorRenderer implements BlockEntityRenderer<Dog
         wolfState.entityType = EntityTypes.WOLF;
         wolfState.bodyArmorItem = state.armor;
         var renderer = entityRenderDispatcher.getRenderer(wolfState);
-        if (!(renderer instanceof LivingEntityRenderer livingRenderer)) return;
-        // The vanilla armor layer uses the wolf model's prepared part transforms.
-        // Normally LivingEntityRenderer sets these up before submitting layers.
-        livingRenderer.getModel().setupAnim(wolfState);
-        WolfArmorLayer armorLayer = null;
-        for (Object layer : getLayers(livingRenderer)) {
-            if (layer instanceof WolfArmorLayer wolfArmorLayer) {
-                armorLayer = wolfArmorLayer;
-                break;
-            }
+        if (!(renderer instanceof LivingEntityRenderer<?, ?, ?> livingRenderer)) return;
+        if (lastRenderer != livingRenderer) {
+            lastRenderer = livingRenderer;
+            armorLayer = livingRenderer.layers.stream().filter(WolfArmorLayer.class::isInstance)
+                    .map(WolfArmorLayer.class::cast).findFirst().orElse(null);
+            if (armorLayer == null) DogArmorStandMod.LOGGER.warn("Wolf renderer has no armor layer");
         }
         if (armorLayer == null) return;
 
@@ -67,21 +62,11 @@ public final class DogArmorStandArmorRenderer implements BlockEntityRenderer<Dog
             facingRotation += 180.0F;
         }
         poseStack.mulPose(new org.joml.Matrix4f().rotateY((float) Math.toRadians(facingRotation)));
-        poseStack.translate(0.0F, 0.1875F, 0.0F);
+        poseStack.translate(0.0F, Stand.ARMOR_HEIGHT, 0.0F);
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0F, -1.501F, 0.0F);
         armorLayer.submit(poseStack, collector, state.lightCoords, wolfState, 0.0F, 0.0F);
         poseStack.popPose();
-    }
-
-    private static java.util.List<?> getLayers(LivingEntityRenderer<?, ?, ?> renderer) {
-        try {
-            var field = LivingEntityRenderer.class.getDeclaredField("layers");
-            field.setAccessible(true);
-            return (java.util.List<?>) field.get(renderer);
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Could not access vanilla wolf render layers", exception);
-        }
     }
 
     public static final class RenderState extends BlockEntityRenderState {
