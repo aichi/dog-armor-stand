@@ -6,6 +6,7 @@ This release updates packaging and documentation for Minecraft Java Edition 26.4
 
 ### Distribution
 
+- Use the recipe book model as the project icon in both Fabric variants, the Paper resource pack and both README files.
 - Include the MIT license in the full Fabric mod, optional Fabric client resources, Paper plugin and resource pack. The build checks the packaged license against the repository copy.
 - Add author, source and issue links to Fabric metadata and a project website to the Paper plugin. Clarify which file to install in English and Czech.
 - Document the current client requirements and separate the planned multiplayer compatibility work from supported configurations.

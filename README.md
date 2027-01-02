@@ -1,3 +1,5 @@
+<img align="right" src="docs/images/icon.png" width="112" height="112" alt="Wooden dog armor stand on a stone base">
+
 # Dog Armor Stand
 
 [Česky](README.cs.md) · [Downloads](https://github.com/skryl999/dog-armor-stand/releases) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/skryl999/dog-armor-stand/issues)

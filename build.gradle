@@ -84,6 +84,12 @@ tasks.register('verifyDistribution') {
         assert metadata.url == "https://github.com/${repo.get()}/releases/download/v${releaseVersion}/${packName}"
         def zip = new File(dir.get().asFile, packName)
         assert metadata.sha1 == java.security.MessageDigest.getInstance('SHA-1').digest(zip.bytes).encodeHex().toString()
+        // The same image has a different location in a Minecraft resource pack.
+        def iconPath = 'assets/dogarmorstand/icon.png'
+        assert pack['pack.png'] && !pack.containsKey(iconPath)
+        def icon = javax.imageio.ImageIO.read(new ByteArrayInputStream(pack['pack.png']))
+        assert icon.width == 128 && icon.height == 128 && icon.colorModel.hasAlpha()
+        pack[iconPath] = pack.remove('pack.png')
         def assets = { archive -> archive.keySet().findAll { it.startsWith('assets/') }.toSet() }
         assert assets(mod) == assets(client) && assets(mod) == assets(pack)
         assets(mod).each { path ->
@@ -93,6 +99,7 @@ tasks.register('verifyDistribution') {
         assert json(pack['pack.mcmeta']).pack.min_format == [104, 0]
         [mod, client].each { archive ->
             def manifest = json(archive['fabric.mod.json'])
+            assert manifest.icon == iconPath
             assert manifest.version == releaseVersion
             assert manifest.license == 'MIT'
             assert manifest.authors.contains('skliba')

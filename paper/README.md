@@ -20,7 +20,7 @@ resource-pack-required: false
 
 **Od 0.2.1** prázdná URL včetně původní konfigurace znamená automatickou nabídku z GitHubu. K vypnutí přidej `resource-pack-enabled: false`. Plugin má v JAR přesnou adresu vydání a SHA-1 balíčku, takže další aktualizace nevyžaduje přepis konfigurace. ZIP musí být zveřejněný u příslušného tagu. Pro 0.2.2: `https://github.com/skryl999/dog-armor-stand/releases/download/v0.2.2/dogarmorstand-paper-resourcepack-0.2.2.zip`.
 
-Při přechodu z 0.2.1 se herní data nemění. Obsah ZIPu se změnil kvůli přidané licenci a popisu. Pokud máš vlastní zrcadlo, aktualizuj ZIP i jeho kontrolní součet. Před zveřejněním tagu testuj s lokálně aktivovaným ZIPem a vypnutou nabídkou pluginu.
+Při přechodu z 0.2.1 se herní data nemění. ZIP má novou ikonu `pack.png`, licenci a upravený popis. Pokud máš vlastní zrcadlo, aktualizuj ZIP i jeho kontrolní součet. Před zveřejněním tagu testuj s lokálně aktivovaným ZIPem a vypnutou nabídkou pluginu.
 
 K vlastnímu hostování vyplň `resource-pack-url` přímou veřejnou HTTPS adresou a volitelně `resource-pack-sha1` kontrolním součtem vlastního ZIPu (`sha1sum soubor.zip`). Dosavadní vlastní URL má přednost před GitHubem. Při návratu na automatickou distribuci ponech URL prázdnou.
 

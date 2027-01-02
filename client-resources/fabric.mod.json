@@ -3,6 +3,7 @@
   "id": "dogarmorstand_resources",
   "version": "${version}",
   "name": "Dog Armor Stand – Paper client resources",
+  "icon": "assets/dogarmorstand/icon.png",
   "description": "Optional stand models and translations for players joining a Paper server running Dog Armor Stand. Contains no gameplay code.",
   "authors": ["skliba"],
   "contact": {

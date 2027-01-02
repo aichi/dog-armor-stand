@@ -1,3 +1,5 @@
+<img align="right" src="docs/images/icon.png" width="112" height="112" alt="Dřevěný stojan na vlčí brnění na kamenném podstavci">
+
 # Dog Armor Stand
 
 [English](README.md) · [Ke stažení](https://github.com/skryl999/dog-armor-stand/releases) · [Historie změn](CHANGELOG.md) · [Hlášení chyb](https://github.com/skryl999/dog-armor-stand/issues)
